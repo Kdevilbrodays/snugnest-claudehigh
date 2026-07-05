@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title data-title-base="Guide">Guide | SnugNest</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body class="page-fade">
+
+<header class="site">
+  <div class="wrap">
+    <a class="logo" href="index.html"><span data-site="logo">SnugNest</span><span class="dot">.</span></a>
+    <button class="nav-toggle" aria-label="Open menu" aria-expanded="false"><span></span></button>
+    <nav class="site-nav">
+      <a href="index.html#posts">Guides</a>
+      <a href="index.html#about">About</a>
+      <a class="nav-cta" href="store.html">Shop</a>
+    </nav>
+  </div>
+</header>
+
+<article class="post wrap" id="post-root">
+  <div class="empty-state">Loading…</div>
+</article>
+
+<footer class="site">
+  <div class="wrap">
+    <span data-site="copyright-year-name">© 2026 SnugNest. All rights reserved.</span>
+    <span><a href="affiliate-disclosure.html">Affiliate Disclosure</a> · <a href="privacy-policy.html">Privacy Policy</a></span>
+  </div>
+</footer>
+
+<script src="assets/config.js"></script>
+<script src="assets/nav.js"></script>
+<script src="assets/blog.js"></script>
+<script>
+(function () {
+  var root = document.getElementById('post-root');
+  var slug = new URLSearchParams(location.search).get('slug');
+
+  if (!slug) {
+    root.innerHTML = '<div class="empty-state">No guide specified. <a href="index.html">Back home</a>.</div>';
+    return;
+  }
+
+  SnugBlog.fetchPosts().then(function (posts) {
+    var post = posts.find(function (p) { return p.slug === slug; });
+    if (!post || post.external) {
+      root.innerHTML = '<div class="empty-state">We couldn\'t find that guide. <a href="index.html">Back home</a>.</div>';
+      return;
+    }
+
+    document.title = post.title + ' | SnugNest';
+    var paragraphs = (post.body || []).map(function (p) {
+      return '<p>' + SnugBlog.escapeHTML(p) + '</p>';
+    }).join('');
+
+    root.innerHTML =
+      '<div class="post-meta">' + SnugBlog.escapeHTML((post.category || 'GUIDE').toUpperCase()) + ' · ' + SnugBlog.escapeHTML(post.date || '') + '</div>' +
+      '<h1>' + SnugBlog.escapeHTML(post.title) + '</h1>' +
+      (post.excerpt ? '<p style="color:var(--ink-soft); font-size:18px;">' + SnugBlog.escapeHTML(post.excerpt) + '</p>' : '') +
+      paragraphs;
+  }).catch(function () {
+    root.innerHTML = '<div class="empty-state">Couldn\'t load this guide right now.</div>';
+  });
+})();
+</script>
+
+</body>
+</html>

@@ -1,0 +1,57 @@
+[
+  {
+    "id": "under-bed-storage-bag",
+    "name": "Under-Bed Storage Bag, Set of 2",
+    "price": 899,
+    "images": [],
+    "category": "Storage",
+    "stock": "in-stock",
+    "description": "Flat, zippered fabric bags that compress down to 4–5 inches — built for low-clearance divan beds and cots where rigid boxes won't fit. Best for seasonal clothes and dry-climate rooms.",
+    "buyUrl": "https://amzn.to/replace-with-real-link",
+    "relatedPost": "posts/under-bed-storage-india.html"
+  },
+  {
+    "id": "sealed-storage-crate-45l",
+    "name": "Sealed Plastic Storage Crate with Wheels, 45L",
+    "price": 1299,
+    "images": [],
+    "category": "Storage",
+    "stock": "low-stock",
+    "description": "Monsoon-proof sealed crate on wheels. If you're in a humid or coastal city, this is the one that actually keeps mould off stored blankets and clothes long-term.",
+    "buyUrl": "https://amzn.to/replace-with-real-link",
+    "relatedPost": "posts/under-bed-storage-india.html"
+  },
+  {
+    "id": "kitchen-counter-rack",
+    "name": "3-Tier Kitchen Counter Rack",
+    "price": 549,
+    "images": [],
+    "category": "Kitchen",
+    "stock": "in-stock",
+    "description": "The ₹500 rack that fixed a 6x8 ft Indian kitchen's counter chaos — stacks spice jars, cutting boards, and daily-use items vertically instead of eating counter width.",
+    "buyUrl": "https://amzn.to/replace-with-real-link",
+    "relatedPost": "posts/kitchen-rack-small-kitchen.html"
+  },
+  {
+    "id": "adhesive-wall-organizer-set",
+    "name": "No-Drill Adhesive Wall Organizer Set",
+    "price": 699,
+    "images": [],
+    "category": "Storage",
+    "stock": "in-stock",
+    "description": "Adhesive-mount organizers for rented rooms and hostels where drilling isn't an option. Holds up to light everyday items without damaging paint on removal.",
+    "buyUrl": "https://amzn.to/replace-with-real-link",
+    "relatedPost": "posts/wall-organizers-small-room.html"
+  },
+  {
+    "id": "vacuum-compression-bags",
+    "name": "Vacuum Compression Bags (Hand-Pump, Set of 6)",
+    "price": 449,
+    "images": [],
+    "category": "Storage",
+    "stock": "out-of-stock",
+    "description": "No electric pump needed — hand-pump vacuum bags that cut razai and winter-jacket volume by 60–70%. Currently restocking.",
+    "buyUrl": "https://amzn.to/replace-with-real-link",
+    "relatedPost": "posts/under-bed-storage-india.html"
+  }
+]

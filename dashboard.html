@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dashboard | SnugNest</title>
+<meta name="robots" content="noindex, nofollow">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/style.css">
+
+<script>
+  // ── OBSCURITY GATE, NOT REAL SECURITY ─────────────────────────────
+  // Anyone who views this page's source can read OWNER_EMAIL and type
+  // it in to get past the gate below. This only keeps casual visitors
+  // out — it does nothing against anyone who actually wants in.
+  // Real security means a real backend with real auth (e.g. Supabase
+  // or Firebase). Flag that as the next step if this dashboard ever
+  // needs to be genuinely private — don't rely on this as-is.
+  window.OWNER_EMAIL = "owner@example.com"; // ← change this to your email
+</script>
+</head>
+<body class="page-fade">
+
+<header class="site">
+  <div class="wrap">
+    <a class="logo" href="index.html"><span data-site="logo">SnugNest</span><span class="dot">.</span></a>
+    <nav class="site-nav" style="gap:16px;">
+      <a href="index.html">View site ↗</a>
+    </nav>
+  </div>
+</header>
+
+<!-- Gate -->
+<div class="dash-gate" id="gate">
+  <div class="dash-gate-box">
+    <h2 style="margin-bottom:6px;">Owner dashboard</h2>
+    <p style="color:var(--ink-soft); font-size:14px; margin-bottom:18px;">Enter the owner email to continue. This isn't real security — see the code comment for why.</p>
+    <div id="gate-error"></div>
+    <div class="field" style="text-align:left;">
+      <label for="gate-email">Owner email</label>
+      <input type="email" id="gate-email" placeholder="owner@example.com">
+    </div>
+    <button class="btn" id="gate-submit">Enter dashboard</button>
+  </div>
+</div>
+
+<!-- Dashboard (hidden until gate passes) -->
+<div class="wrap" id="dash-root" style="display:none;">
+
+  <div class="dash-tabs" role="tablist">
+    <button class="dash-tab active" data-tab="settings">Site settings</button>
+    <button class="dash-tab" data-tab="items">Store items</button>
+    <button class="dash-tab" data-tab="posts">Blog posts</button>
+    <button class="dash-tab" data-tab="reviews">Reviews</button>
+    <button class="dash-tab" data-tab="insights">Insights &amp; sales</button>
+  </div>
+
+  <div class="dash-panel active" id="panel-settings"></div>
+  <div class="dash-panel" id="panel-items"></div>
+  <div class="dash-panel" id="panel-posts"></div>
+  <div class="dash-panel" id="panel-reviews"></div>
+  <div class="dash-panel" id="panel-insights"></div>
+
+</div>
+
+<footer class="site">
+  <div class="wrap">
+    <span data-site="copyright-year-name">© 2026 SnugNest. All rights reserved.</span>
+    <span>Owner dashboard — not linked publicly</span>
+  </div>
+</footer>
+
+<script src="assets/store.js"></script>
+<script src="assets/dashboard.js"></script>
+</body>
+</html>

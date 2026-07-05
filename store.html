@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title data-title-base="Shop">Shop | SnugNest</title>
+<meta name="description" content="Storage products for small Indian homes, picked and tested by SnugNest.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body class="page-fade">
+
+<header class="site">
+  <div class="wrap">
+    <a class="logo" href="index.html"><span data-site="logo">SnugNest</span><span class="dot">.</span></a>
+    <button class="nav-toggle" aria-label="Open menu" aria-expanded="false"><span></span></button>
+    <nav class="site-nav">
+      <a href="index.html#posts">Guides</a>
+      <a href="index.html#about">About</a>
+      <a class="nav-cta" href="store.html">Shop</a>
+    </nav>
+  </div>
+</header>
+
+<section class="wrap store-hero">
+  <span class="eyebrow">The Store</span>
+  <h1 style="margin-top:8px;">Products we actually recommend.</h1>
+  <p class="lede">Everything here has been checked against real small-space constraints. Tap any item for details, or head to the <a href="index.html#posts">guides</a> for the full write-ups.</p>
+</section>
+
+<section class="wrap">
+  <div id="store-grid" class="store-grid">
+    <div class="empty-state">Loading products…</div>
+  </div>
+</section>
+
+<footer class="site">
+  <div class="wrap">
+    <span data-site="copyright-year-name">© 2026 SnugNest. All rights reserved.</span>
+    <span><a href="affiliate-disclosure.html">Affiliate Disclosure</a> · <a href="privacy-policy.html">Privacy Policy</a></span>
+  </div>
+</footer>
+
+<script src="assets/config.js"></script>
+<script src="assets/nav.js"></script>
+<script src="assets/store.js"></script>
+<script>
+(function () {
+  var grid = document.getElementById('store-grid');
+
+  SnugStore.fetchProducts().then(function (products) {
+    if (!products.length) {
+      grid.innerHTML = '<div class="empty-state">No items yet. Add one from the dashboard.</div>';
+      return;
+    }
+    grid.innerHTML = products.map(function (p) {
+      return (
+        '<div class="store-card">' +
+          '<a class="card-link" href="product.html?id=' + encodeURIComponent(p.id) + '">' +
+            '<div class="thumb">' + SnugStore.thumbHTML(p) + '</div>' +
+            '<div class="body">' +
+              '<span class="cat">' + SnugStore.escapeHTML(p.category || '') + '</span>' +
+              '<h3>' + SnugStore.escapeHTML(p.name) + '</h3>' +
+              SnugStore.stockBadgeHTML(p.stock) +
+              '<span class="price">' + SnugStore.formatPrice(p.price) + '</span>' +
+            '</div>' +
+          '</a>' +
+        '</div>'
+      );
+    }).join('');
+  }).catch(function () {
+    grid.innerHTML = '<div class="empty-state">Couldn\'t load the store right now. Try refreshing the page.</div>';
+  });
+})();
+</script>
+
+</body>
+</html>

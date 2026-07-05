@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>SnugNest — Small-Space Living for Indian Homes</title>
+<title data-title-base="Small-Space Living for Indian Homes">SnugNest — Small-Space Living for Indian Homes</title>
 <meta name="description" content="Storage hacks, organization systems, and product picks for Indian apartments, PGs, hostels, and small flats. Practical, tested, no-nonsense.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
@@ -12,15 +12,17 @@
 <!-- Google AdSense (replace ca-pub-XXXXXXXXXXXXXXXX with your AdSense publisher ID once approved) -->
 <!-- <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-XXXXXXXXXXXXXXXX" crossorigin="anonymous"></script> -->
 </head>
-<body>
+<body class="page-fade">
 
 <header class="site">
   <div class="wrap">
-    <a class="logo" href="index.html">SnugNest<span class="dot">.</span></a>
+    <a class="logo" href="index.html"><span data-site="logo">SnugNest</span><span class="dot">.</span></a>
+    <button class="nav-toggle" aria-label="Open menu" aria-expanded="false"><span></span></button>
     <nav class="site-nav">
       <a href="#posts">Guides</a>
       <a href="#about">About</a>
       <a href="#newsletter">Newsletter</a>
+      <a class="nav-cta" href="store.html">Shop</a>
     </nav>
   </div>
 </header>
@@ -51,8 +53,9 @@
   <div class="section-title">
     <h2>Latest guides</h2>
   </div>
-  <div class="post-grid">
+  <div class="post-grid" id="post-grid">
 
+    <!-- Fallback content (shown if blog-posts.json can't load); JS replaces this. -->
     <div class="post-card">
       <a class="card-link" href="posts/under-bed-storage-india.html">
         <div class="thumb">Under-Bed<br>Storage Guide</div>
@@ -92,7 +95,7 @@
 <div class="wrap"><div class="tape-divider"></div></div>
 
 <section class="wrap" id="about" style="max-width:680px; margin-bottom:60px;">
-  <span class="eyebrow">About SnugNest</span>
+  <span class="eyebrow">About <span data-site="name">SnugNest</span></span>
   <h2 style="margin-top:10px;">Built for rooms, not showrooms</h2>
   <p style="color:var(--ink-soft);">Most home organization content is shot in 2,000 sq ft American houses. SnugNest is for the rest of us — single rooms, PG accommodations, joint-family bedrooms, and flats where every inch has to earn its place. Every product featured here has been checked against real space constraints, not just good lighting.</p>
 </section>
@@ -108,10 +111,26 @@
 
 <footer class="site">
   <div class="wrap">
-    <span>© 2026 SnugNest. All rights reserved.</span>
+    <span data-site="copyright-year-name">© 2026 SnugNest. All rights reserved.</span>
     <span><a href="affiliate-disclosure.html">Affiliate Disclosure</a> · <a href="privacy-policy.html">Privacy Policy</a></span>
   </div>
 </footer>
+
+<script src="assets/config.js"></script>
+<script src="assets/nav.js"></script>
+<script src="assets/blog.js"></script>
+<script>
+(function () {
+  var grid = document.getElementById('post-grid');
+  SnugBlog.fetchPosts().then(function (posts) {
+    if (!posts.length) return; // keep the static fallback cards
+    var sorted = SnugBlog.sortByDateDesc(posts);
+    grid.innerHTML = sorted.map(SnugBlog.cardHTML).join('');
+  }).catch(function () {
+    // fetch failed (e.g. opened via file:// without a local server) — keep static fallback
+  });
+})();
+</script>
 
 </body>
 </html>

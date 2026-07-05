@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title data-title-base="Product">Product | SnugNest</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body class="page-fade">
+
+<header class="site">
+  <div class="wrap">
+    <a class="logo" href="index.html"><span data-site="logo">SnugNest</span><span class="dot">.</span></a>
+    <button class="nav-toggle" aria-label="Open menu" aria-expanded="false"><span></span></button>
+    <nav class="site-nav">
+      <a href="index.html#posts">Guides</a>
+      <a href="index.html#about">About</a>
+      <a class="nav-cta" href="store.html">Shop</a>
+    </nav>
+  </div>
+</header>
+
+<section class="wrap" id="product-root">
+  <div class="empty-state">Loading product…</div>
+</section>
+
+<footer class="site">
+  <div class="wrap">
+    <span data-site="copyright-year-name">© 2026 SnugNest. All rights reserved.</span>
+    <span><a href="affiliate-disclosure.html">Affiliate Disclosure</a> · <a href="privacy-policy.html">Privacy Policy</a></span>
+  </div>
+</footer>
+
+<script src="assets/config.js"></script>
+<script src="assets/nav.js"></script>
+<script src="assets/store.js"></script>
+<script>
+(function () {
+  var root = document.getElementById('product-root');
+  var id = new URLSearchParams(location.search).get('id');
+
+  if (!id) {
+    root.innerHTML = '<div class="empty-state">No product specified. <a href="store.html">Back to the shop</a>.</div>';
+    return;
+  }
+
+  SnugStore.fetchProducts().then(function (products) {
+    var product = products.find(function (p) { return p.id === id; });
+    if (!product) {
+      root.innerHTML = '<div class="empty-state">We couldn\'t find that product. <a href="store.html">Back to the shop</a>.</div>';
+      return;
+    }
+    renderProduct(product);
+  });
+
+  function renderProduct(product) {
+    document.title = product.name + ' | SnugNest';
+
+    var isBuyable = product.stock !== 'out-of-stock';
+    var buyBtn = isBuyable
+      ? '<a class="buy-btn" href="' + SnugStore.escapeHTML(product.buyUrl || '#') + '" target="_blank" rel="nofollow sponsored noopener">Buy now →</a>'
+      : '<button class="buy-btn disabled" disabled>Out of stock</button>';
+
+    root.innerHTML =
+      '<div class="product-detail">' +
+        '<div class="p-image">' + SnugStore.thumbHTML(product) + '</div>' +
+        '<div class="p-info">' +
+          '<span class="cat">' + SnugStore.escapeHTML(product.category || '') + '</span>' +
+          '<h1>' + SnugStore.escapeHTML(product.name) + '</h1>' +
+          SnugStore.stockBadgeHTML(product.stock) +
+          '<div class="price">' + SnugStore.formatPrice(product.price) + '</div>' +
+          '<p class="desc">' + SnugStore.escapeHTML(product.description || '') + '</p>' +
+          buyBtn +
+          '<p style="font-size:12px; color:var(--ink-soft); margin-top:10px;">Opens an external link to complete your purchase.</p>' +
+        '</div>' +
+      '</div>' +
+      '<div class="tape-divider"></div>' +
+      '<div id="reviews-root"></div>';
+
+    renderReviews(product.id);
+  }
+
+  function renderReviews(productId) {
+    var el = document.getElementById('reviews-root');
+    var reviews = SnugStore.getReviews(productId);
+    var avg = SnugStore.averageRating(reviews);
+
+    var listHTML = reviews.length
+      ? reviews.map(function (r) {
+          return (
+            '<div class="review-item">' +
+              '<div class="r-head">' +
+                '<span class="r-name">' + SnugStore.escapeHTML(r.name) + '</span>' +
+                SnugStore.renderStars(r.rating) +
+              '</div>' +
+              '<span class="r-date">' + SnugStore.escapeHTML(r.date) + '</span>' +
+              '<p class="r-comment">' + SnugStore.escapeHTML(r.comment) + '</p>' +
+            '</div>'
+          );
+        }).join('')
+      : '<div class="empty-state">No reviews yet. Be the first to leave one.</div>';
+
+    el.innerHTML =
+      '<h2 style="margin-bottom:6px;">Reviews</h2>' +
+      '<div class="banner">Reviews are saved on this device only for now (demo mode) — they won\'t be visible to other visitors yet. <a href="affiliate-disclosure.html">Why?</a></div>' +
+      '<div class="review-summary">' + SnugStore.renderStars(avg) +
+        '<span class="avg">' + (reviews.length ? avg.toFixed(1) : '—') + '</span>' +
+        '<span style="color:var(--ink-soft); font-size:14px;">(' + reviews.length + ' review' + (reviews.length === 1 ? '' : 's') + ')</span>' +
+      '</div>' +
+      '<div class="review-list">' + listHTML + '</div>' +
+      '<h3 style="margin-bottom:12px;">Leave a review</h3>' +
+      '<form class="review-form" id="review-form">' +
+        '<div id="review-error"></div>' +
+        '<div class="field"><label for="r-name">Name</label><input id="r-name" type="text" maxlength="60" required></div>' +
+        '<div class="field"><label>Rating</label><div class="star-picker" id="star-picker" data-value="5">' +
+          [1,2,3,4,5].map(function (n) { return '<button type="button" data-star="' + n + '" class="' + (n <= 5 ? 'active' : '') + '">★</button>'; }).join('') +
+        '</div></div>' +
+        '<div class="field"><label for="r-comment">Comment</label><textarea id="r-comment" maxlength="500" required></textarea></div>' +
+        '<button type="submit" class="btn">Submit review</button>' +
+      '</form>';
+
+    // Star picker interaction
+    var picker = document.getElementById('star-picker');
+    picker.addEventListener('click', function (e) {
+      var btn = e.target.closest('button[data-star]');
+      if (!btn) return;
+      var val = Number(btn.getAttribute('data-star'));
+      picker.setAttribute('data-value', val);
+      picker.querySelectorAll('button').forEach(function (b) {
+        b.classList.toggle('active', Number(b.getAttribute('data-star')) <= val);
+      });
+    });
+
+    document.getElementById('review-form').addEventListener('submit', function (e) {
+      e.preventDefault();
+      var name = document.getElementById('r-name').value.trim();
+      var comment = document.getElementById('r-comment').value.trim();
+      var rating = Number(picker.getAttribute('data-value')) || 5;
+      var errEl = document.getElementById('review-error');
+
+      if (!name || !comment) {
+        errEl.innerHTML = '<div class="banner error">Add both a name and a comment before submitting.</div>';
+        return;
+      }
+
+      SnugStore.addReview(productId, {
+        name: name,
+        rating: rating,
+        comment: comment,
+        date: new Date().toISOString().slice(0, 10)
+      });
+      renderReviews(productId);
+    });
+  }
+})();
+</script>
+
+</body>
+</html>
