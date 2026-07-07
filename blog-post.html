@@ -54,15 +54,13 @@
     }
 
     document.title = post.title + ' | SnugNest';
-    var paragraphs = (post.body || []).map(function (p) {
-      return '<p>' + SnugBlog.escapeHTML(p) + '</p>';
-    }).join('');
+    var bodyHTML = SnugBlog.renderBodyHTML(post.body);
 
     root.innerHTML =
       '<div class="post-meta">' + SnugBlog.escapeHTML((post.category || 'GUIDE').toUpperCase()) + ' · ' + SnugBlog.escapeHTML(post.date || '') + '</div>' +
       '<h1>' + SnugBlog.escapeHTML(post.title) + '</h1>' +
       (post.excerpt ? '<p style="color:var(--ink-soft); font-size:18px;">' + SnugBlog.escapeHTML(post.excerpt) + '</p>' : '') +
-      paragraphs;
+      bodyHTML;
   }).catch(function () {
     root.innerHTML = '<div class="empty-state">Couldn\'t load this guide right now.</div>';
   });

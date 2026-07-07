@@ -341,10 +341,27 @@
     });
   }
 
+  // ---------- Blog post body: block editor helpers ----------
+  var BLOCK_LABELS = { paragraph: 'Paragraph', heading: 'Subheading', image: 'Image', quote: 'Quote', list: 'List' };
+
+  function newBlock(type) {
+    if (type === 'image') return { type: 'image', src: '', alt: '', caption: '', link: '' };
+    if (type === 'list') return { type: 'list', style: 'bullet', items: [''] };
+    if (type === 'heading') return { type: 'heading', text: '' };
+    if (type === 'quote') return { type: 'quote', text: '' };
+    return { type: 'paragraph', text: '' };
+  }
+
   function renderPostForm() {
     var wrap = document.getElementById('post-form-wrap');
     var editing = state.editingPostSlug ? state.posts.find(function (p) { return p.slug === state.editingPostSlug; }) : null;
     var post = editing || { title: '', category: '', excerpt: '', date: new Date().toISOString().slice(0, 10), body: [] };
+
+    // Deep-clone + normalize (upgrades legacy plain-paragraph posts to blocks)
+    // so editing never touches state.posts until Save is actually clicked.
+    var blocks = SnugBlog.normalizeBody(JSON.parse(JSON.stringify(post.body || [])));
+    if (!editing && !blocks.length) blocks.push(newBlock('paragraph'));
+    var showPreview = false;
 
     wrap.innerHTML =
       '<div class="dash-card">' +
@@ -354,19 +371,196 @@
         '<div class="field"><label>Category</label><input id="pf-category" value="' + SnugStore.escapeHTML(post.category) + '"></div>' +
         '<div class="field"><label>Date</label><input id="pf-date" type="date" value="' + SnugStore.escapeHTML(post.date) + '"></div>' +
         '<div class="field"><label>Excerpt (shown on the guides list)</label><input id="pf-excerpt" value="' + SnugStore.escapeHTML(post.excerpt) + '"></div>' +
-        '<div class="field"><label>Body (leave a blank line between paragraphs)</label><textarea id="pf-body" style="min-height:160px;">' + SnugStore.escapeHTML((post.body || []).join('\n\n')) + '</textarea></div>' +
+        '<label style="display:block; font-size:13px; font-weight:600; margin-bottom:8px;">Body</label>' +
+        '<div class="block-hint">Build the post from blocks. Paragraphs, quotes, captions and list items support <code>**bold**</code>, <code>*italic*</code>, and <code>[link text](https://...)</code>.</div>' +
+        '<div class="block-list" id="pf-blocks"></div>' +
+        '<div class="block-toolbar">' +
+          '<button type="button" class="btn-outline" data-add="paragraph">+ Paragraph</button>' +
+          '<button type="button" class="btn-outline" data-add="heading">+ Subheading</button>' +
+          '<button type="button" class="btn-outline" data-add="image">+ Image</button>' +
+          '<button type="button" class="btn-outline" data-add="quote">+ Quote</button>' +
+          '<button type="button" class="btn-outline" data-add="list">+ List</button>' +
+        '</div>' +
+        '<button type="button" class="btn-outline" id="pf-preview-toggle" style="margin-bottom:14px;">Show preview</button>' +
+        '<div id="pf-preview-wrap"></div>' +
         '<button class="btn" id="pf-save">Save post</button> ' +
         '<button class="btn-outline" id="pf-cancel">Cancel</button>' +
       '</div>';
 
+    function blockCardHTML(b, i) {
+      var controls =
+        '<div class="block-controls">' +
+          '<button type="button" class="icon-btn" data-move-up="' + i + '"' + (i === 0 ? ' disabled' : '') + ' aria-label="Move block up">↑</button>' +
+          '<button type="button" class="icon-btn" data-move-down="' + i + '"' + (i === blocks.length - 1 ? ' disabled' : '') + ' aria-label="Move block down">↓</button>' +
+          '<button type="button" class="icon-btn danger" data-remove-block="' + i + '" aria-label="Remove block">Remove</button>' +
+        '</div>';
+      var head = '<div class="block-card-head"><span class="block-badge">' + BLOCK_LABELS[b.type] + '</span>' + controls + '</div>';
+      var body = '';
+
+      if (b.type === 'heading') {
+        body = '<div class="field"><input id="pf-b' + i + '-text" placeholder="Subheading text" value="' + SnugStore.escapeHTML(b.text || '') + '"></div>';
+      } else if (b.type === 'quote') {
+        body = '<div class="field"><textarea id="pf-b' + i + '-text" placeholder="Quote or callout text…">' + SnugStore.escapeHTML(b.text || '') + '</textarea></div>';
+      } else if (b.type === 'image') {
+        body =
+          '<div class="field"><label>Image URL</label><input id="pf-b' + i + '-src" placeholder="https://…" value="' + SnugStore.escapeHTML(b.src || '') + '"></div>' +
+          '<div class="field"><label>Alt text (accessibility &amp; SEO)</label><input id="pf-b' + i + '-alt" placeholder="Describe the image" value="' + SnugStore.escapeHTML(b.alt || '') + '"></div>' +
+          '<div class="field"><label>Caption (optional)</label><input id="pf-b' + i + '-caption" value="' + SnugStore.escapeHTML(b.caption || '') + '"></div>' +
+          '<div class="field"><label>Hyperlink (optional — makes the image clickable, e.g. your Amazon affiliate link)</label><input id="pf-b' + i + '-link" placeholder="https://amzn.to/…" value="' + SnugStore.escapeHTML(b.link || '') + '"></div>' +
+          '<img id="pf-b' + i + '-thumb" src="' + SnugStore.escapeHTML(b.src || '') + '" alt="" style="max-height:140px; margin-top:6px; border-radius:6px;' + (b.src ? '' : ' display:none;') + '">';
+      } else if (b.type === 'list') {
+        body =
+          '<div class="field"><label>Style</label><select id="pf-b' + i + '-style">' +
+            '<option value="bullet"' + (b.style !== 'number' ? ' selected' : '') + '>Bulleted</option>' +
+            '<option value="number"' + (b.style === 'number' ? ' selected' : '') + '>Numbered</option>' +
+          '</select></div>' +
+          '<div class="field"><label>Items (one per line)</label><textarea id="pf-b' + i + '-items" placeholder="First item&#10;Second item">' + SnugStore.escapeHTML((b.items || []).join('\n')) + '</textarea></div>';
+      } else {
+        body = '<div class="field"><textarea id="pf-b' + i + '-text" placeholder="Write a paragraph…">' + SnugStore.escapeHTML(b.text || '') + '</textarea></div>';
+      }
+
+      return '<div class="dash-card block-card">' + head + body + '</div>';
+    }
+
+    function syncBlocksFromDOM() {
+      blocks.forEach(function (b, i) {
+        if (b.type === 'image') {
+          var src = document.getElementById('pf-b' + i + '-src');
+          var alt = document.getElementById('pf-b' + i + '-alt');
+          var cap = document.getElementById('pf-b' + i + '-caption');
+          var link = document.getElementById('pf-b' + i + '-link');
+          if (src) b.src = src.value;
+          if (alt) b.alt = alt.value;
+          if (cap) b.caption = cap.value;
+          if (link) b.link = link.value;
+        } else if (b.type === 'list') {
+          var style = document.getElementById('pf-b' + i + '-style');
+          var items = document.getElementById('pf-b' + i + '-items');
+          if (style) b.style = style.value;
+          if (items) b.items = items.value.split('\n');
+        } else {
+          var text = document.getElementById('pf-b' + i + '-text');
+          if (text) b.text = text.value;
+        }
+      });
+    }
+
+    function renderPreviewWrap() {
+      var previewWrap = document.getElementById('pf-preview-wrap');
+      var toggleBtn = document.getElementById('pf-preview-toggle');
+      toggleBtn.textContent = showPreview ? 'Hide preview' : 'Show preview';
+      if (!showPreview) { previewWrap.innerHTML = ''; return; }
+      var title = document.getElementById('pf-title').value.trim() || 'Untitled guide';
+      var category = document.getElementById('pf-category').value.trim();
+      var date = document.getElementById('pf-date').value;
+      var excerpt = document.getElementById('pf-excerpt').value.trim();
+      previewWrap.innerHTML =
+        '<div class="post-preview">' +
+          '<div class="eyebrow">' + SnugStore.escapeHTML((category || 'GUIDE').toUpperCase()) + ' · ' + SnugStore.escapeHTML(date || '') + '</div>' +
+          '<h1>' + SnugStore.escapeHTML(title) + '</h1>' +
+          (excerpt ? '<p style="color:var(--ink-soft);">' + SnugStore.escapeHTML(excerpt) + '</p>' : '') +
+          SnugBlog.renderBodyHTML(blocks) +
+        '</div>';
+    }
+
+    function renderBlockList() {
+      var listEl = document.getElementById('pf-blocks');
+      if (!blocks.length) {
+        listEl.innerHTML = '<div class="empty-state">No blocks yet — add a paragraph or image below to get started.</div>';
+      } else {
+        listEl.innerHTML = blocks.map(blockCardHTML).join('');
+      }
+
+      listEl.querySelectorAll('[data-move-up]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          syncBlocksFromDOM();
+          var i = Number(btn.getAttribute('data-move-up'));
+          if (i > 0) { var tmp = blocks[i - 1]; blocks[i - 1] = blocks[i]; blocks[i] = tmp; }
+          renderBlockList();
+          renderPreviewWrap();
+        });
+      });
+      listEl.querySelectorAll('[data-move-down]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          syncBlocksFromDOM();
+          var i = Number(btn.getAttribute('data-move-down'));
+          if (i < blocks.length - 1) { var tmp = blocks[i + 1]; blocks[i + 1] = blocks[i]; blocks[i] = tmp; }
+          renderBlockList();
+          renderPreviewWrap();
+        });
+      });
+      listEl.querySelectorAll('[data-remove-block]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          syncBlocksFromDOM();
+          var i = Number(btn.getAttribute('data-remove-block'));
+          blocks.splice(i, 1);
+          renderBlockList();
+          renderPreviewWrap();
+        });
+      });
+      listEl.querySelectorAll('textarea, input, select').forEach(function (inp) {
+        inp.addEventListener('input', function () {
+          syncBlocksFromDOM();
+          renderPreviewWrap();
+        });
+      });
+      // Live thumbnail for the image-URL field, without re-rendering the card (keeps cursor focus).
+      blocks.forEach(function (b, i) {
+        if (b.type !== 'image') return;
+        var srcInput = document.getElementById('pf-b' + i + '-src');
+        var thumb = document.getElementById('pf-b' + i + '-thumb');
+        if (srcInput && thumb) {
+          srcInput.addEventListener('input', function () {
+            var v = srcInput.value.trim();
+            thumb.src = v;
+            thumb.style.display = v ? '' : 'none';
+          });
+        }
+      });
+    }
+
+    renderBlockList();
+
+    wrap.querySelectorAll('[data-add]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        syncBlocksFromDOM();
+        blocks.push(newBlock(btn.getAttribute('data-add')));
+        renderBlockList();
+        renderPreviewWrap();
+      });
+    });
+
+    document.getElementById('pf-preview-toggle').addEventListener('click', function () {
+      showPreview = !showPreview;
+      renderPreviewWrap();
+    });
+    document.getElementById('pf-title').addEventListener('input', renderPreviewWrap);
+    document.getElementById('pf-category').addEventListener('input', renderPreviewWrap);
+    document.getElementById('pf-date').addEventListener('input', renderPreviewWrap);
+    document.getElementById('pf-excerpt').addEventListener('input', renderPreviewWrap);
+
     document.getElementById('pf-cancel').addEventListener('click', function () { wrap.innerHTML = ''; });
     document.getElementById('pf-save').addEventListener('click', function () {
+      syncBlocksFromDOM();
       var title = document.getElementById('pf-title').value.trim();
-      var body = document.getElementById('pf-body').value.trim();
       var errEl = document.getElementById('post-form-error');
 
-      if (!title || !body) {
-        errEl.innerHTML = '<div class="banner error">Add a title and some body text before saving.</div>';
+      var cleanBlocks = blocks.map(function (b) {
+        if (b.type === 'image') {
+          return { type: 'image', src: (b.src || '').trim(), alt: (b.alt || '').trim(), caption: (b.caption || '').trim(), link: (b.link || '').trim() };
+        }
+        if (b.type === 'list') {
+          return { type: 'list', style: b.style === 'number' ? 'number' : 'bullet', items: (b.items || []).map(function (s) { return s.trim(); }).filter(Boolean) };
+        }
+        return { type: b.type, text: (b.text || '').trim() };
+      }).filter(function (b) {
+        if (b.type === 'image') return !!b.src;
+        if (b.type === 'list') return b.items.length > 0;
+        return !!b.text;
+      });
+
+      if (!title || !cleanBlocks.length) {
+        errEl.innerHTML = '<div class="banner error">Add a title and at least one block of body content before saving.</div>';
         return;
       }
 
@@ -377,7 +571,7 @@
         excerpt: document.getElementById('pf-excerpt').value.trim(),
         date: document.getElementById('pf-date').value || new Date().toISOString().slice(0, 10),
         external: false,
-        body: body.split(/\n\s*\n/).map(function (s) { return s.trim(); }).filter(Boolean)
+        body: cleanBlocks
       };
 
       if (editing) {
